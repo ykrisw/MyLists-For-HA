@@ -1,4 +1,4 @@
-/* MyLists For HA 1.2.0 */
+/* MyLists For HA 1.2.1 */
 class MyListsPanel extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode:"open"});
@@ -9,7 +9,7 @@ class MyListsPanel extends HTMLElement {
     if (!this.started && this.isConnected) this.start();
   }
   connectedCallback(){if(this._hass&&!this.started)this.start();}
-  disconnectedCallback(){clearInterval(this.timer);this.started=false;}
+  disconnectedCallback(){clearInterval(this.timer);this.pendingDelete?.remove();this.pendingDelete=null;this.started=false;}
   async start(){this.started=true;this.loadPrefs();await this.refresh();if(this.isConnected)this.timer=setInterval(()=>this.refresh(),2500);}
   get pl(){return (this.prefs.language||this._hass?.language||navigator.language).startsWith("pl");}
   loadPrefs(){
@@ -25,10 +25,10 @@ class MyListsPanel extends HTMLElement {
   }
   t(pl,en){return this.pl?pl:en;}
   async refresh(){
-    if(this.busy||!this._hass)return;
+    if(this.busy||this.pendingDelete||!this._hass)return;
     try {
       const d=await this._hass.callWS({type:"mylists/get"});
-      if(!this.data||d.revision>this.data.revision){this.data=d;this.render();}
+      if(!this.busy&&!this.pendingDelete&&(!this.data||d.revision>this.data.revision)){this.data=d;this.render();}
     }catch(e){if(!this.data){this.error=e.message||String(e);this.render();}}
   }
   async act(op,args={}){
@@ -52,7 +52,22 @@ class MyListsPanel extends HTMLElement {
     if(v!==null&&v.trim()&&v.trim()!==old)this.act(op,{...args,name:v});
   }
   remove(op,args,label){
-    if(confirm(this.t("Usunąć trwale: ","Permanently delete: ")+label+"?"))this.act(op,args);
+    if(!this.edit||this.busy)return;
+    const root=this.shadowRoot;
+    if(root.querySelector(".delete-confirm"))return;
+    const overlay=this.node("div",undefined,"delete-confirm");
+    const dialog=this.node("div",undefined,"delete-dialog");
+    dialog.setAttribute("role","alertdialog");dialog.setAttribute("aria-modal","true");
+    dialog.setAttribute("aria-label",this.t("Potwierdzenie usunięcia","Confirm deletion"));
+    dialog.append(this.node("p",this.t("Usunąć trwale: ","Permanently delete: ")+label+"?"));
+    const actions=this.node("div",undefined,"delete-actions");
+    const close=()=>{overlay.remove();this.pendingDelete=null;};
+    const cancel=this.button(this.t("Anuluj","Cancel"),close);
+    const accept=this.button(this.t("Usuń","Delete"),()=>{close();if(this.edit)this.act(op,args);},"danger");
+    actions.append(cancel,accept);dialog.append(actions);overlay.append(dialog);
+    overlay.onclick=e=>{if(e.target===overlay)close();};
+    overlay.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();close();}if(e.key==="Tab"){e.preventDefault();(root.activeElement===cancel?accept:cancel).focus();}};
+    this.pendingDelete=overlay;root.append(overlay);cancel.focus();
   }
   controls(parent,op,args,label,moveOp){
     parent.append(this.button("✎",()=>this.rename(op,args,label),"icon",this.t("Zmień nazwę","Rename")));
@@ -86,6 +101,10 @@ class MyListsPanel extends HTMLElement {
     input[type=checkbox]{width:41.6px;height:41.6px;accent-color:var(--primary-color);flex:none;margin:0}
     .icon{min-width:40px;padding:4px;font-size:19px}
     .danger{color:var(--error-color,#d32f2f)}
+    .delete-confirm{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+    .delete-dialog{width:min(100%,420px);background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+    .delete-dialog p{font-size:18px;line-height:1.4;margin:0 0 20px;overflow-wrap:anywhere}
+    .delete-actions{display:flex;justify-content:flex-end;gap:8px}
     .add{margin-top:12px}
     input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
     .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}

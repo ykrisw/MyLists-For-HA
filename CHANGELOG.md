@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+Replace native browser confirmation with an in-panel confirmation dialog for deleting items and tabs, including in embedded HA clients. Prevent polling from interrupting confirmation. No storage or list layout changes.
+
 ## 1.2.0
 Edit-only right-aligned header controls: language dropdown, three size buttons, and edit actions, separated by 20px. Small, medium, large (unchanged from 1.1.0); English/Polish interface. Preferences are stored per browser and HA user. Custom list names are preserved.
 
