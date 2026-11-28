@@ -22,4 +22,4 @@ Remove integration from Devices & services, then remove custom_components/mylist
 ## Status
 1.2.0 UI update. HAOS/Container runtime compatibility and mobile UI still require verification. No HACS distribution is claimed yet.
 
-In Edit mode, choose list size and interface language. Preferences are local to each browser and HA user. Custom names are not translated automatically.
+In Edit mode, choose interface language and list size in the right-aligned header. Preferences are local to each browser and HA user. Custom names are not translated automatically.

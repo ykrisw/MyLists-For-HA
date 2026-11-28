@@ -18,11 +18,10 @@ class MyListsPanel extends HTMLElement {
   get prefKey(){return "mylists.preferences."+ (this._hass?.user?.id||"default");}
   setPref(key,value){this.prefs[key]=value;try{localStorage.setItem(this.prefKey,JSON.stringify(this.prefs));}catch(e){}this.render();}
   selector(label,key,choices){
-    const wrap=this.node("div",undefined,"pref");
-    const caption=this.node("label",label);const select=document.createElement("select");
+    const select=document.createElement("select");select.className="language-select";select.setAttribute("aria-label",label);select.title=label;
     for(const [value,title] of choices){const option=this.node("option",title);option.value=value;select.append(option);}
     select.value=this.prefs[key]|| (this.pl?"pl":"en");
-    select.onchange=()=>this.setPref(key,select.value);caption.append(select);wrap.append(caption);return wrap;
+    select.onchange=()=>this.setPref(key,select.value);return select;
   }
   t(pl,en){return this.pl?pl:en;}
   async refresh(){
@@ -91,10 +90,18 @@ class MyListsPanel extends HTMLElement {
     input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
     .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}
     @media(max-width:600px){main{padding:8px 10px 24px}section{padding:10px 12px}label{font-size:32px}.item{min-height:99.2px}.icon{min-width:34px;padding:3px}.bar{padding:8px 10px}.item:has(>button){flex-wrap:wrap}.item:has(>button)>label{flex-basis:100%}}
-    .prefs{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 12px}
-    .pref{flex:0 1 170px;min-width:125px}
-    .pref label{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:14px;cursor:default}
-    .pref select{width:100%;min-height:44px;padding:8px;border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);font:inherit}
+    .bar-actions{display:flex;align-items:center;justify-content:flex-end;gap:20px;margin-left:auto;flex:0 0 auto}
+    .action-group{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+    .bar-actions button{white-space:nowrap}
+    .language-select{min-height:44px;padding:7px 12px;border-radius:9px;background:var(--card-background-color);color:inherit;border:1px solid var(--divider-color);font:inherit;cursor:pointer}
+    .language-select:focus-visible{outline:2px solid var(--primary-color)}
+    .bar.editing{flex-wrap:wrap}
+    .bar.editing h1{min-width:80px}
+    @media(max-width:700px){
+      .bar.editing .bar-actions{max-width:100%;flex-wrap:wrap;gap:12px;row-gap:8px}
+      .bar-actions .action-group{gap:6px}
+      .bar-actions button,.language-select{padding:7px 9px}
+    }
     main[data-size="small"] .item{min-height:50px;padding:5px 0}
     main[data-size="small"] .item label{font-size:17px;gap:12px}
     main[data-size="small"] .item input[type=checkbox]{width:23px;height:23px}
@@ -106,15 +113,30 @@ class MyListsPanel extends HTMLElement {
       main[data-size="small"] .item label{font-size:18px}
       main[data-size="medium"] .item{min-height:76.6px}
       main[data-size="medium"] .item label{font-size:25px}
-      .pref{flex:1;min-width:110px}
     }
     `;root.append(css);
     const bar=this.node("div",undefined,"bar");
     const menu=document.createElement("ha-menu-button");menu.hass=this._hass;menu.narrow=this.narrow;bar.append(menu);
     bar.append(this.node("h1",this.data?.title||"MyLists For HA"));
     if(this.data){
-      if(this.edit&&this._hass.user?.is_admin)bar.append(this.button("✎",()=>this.rename("title",{},this.data.title),"icon",this.t("Nazwa panelu","Panel name")));
-      bar.append(this.button(this.edit?this.t("Gotowe","Done"):this.t("Edytuj","Edit"),()=>{this.edit=!this.edit;this.render();},this.edit?"active":""));
+      const actions=this.node("div",undefined,"bar-actions");
+      if(this.edit){
+        bar.classList.add("editing");
+        actions.append(this.selector(this.t("Język","Language"),"language",[["en","English"],["pl","Polski"]]));
+        const sizes=this.node("div",undefined,"action-group");
+        sizes.setAttribute("role","group");
+        sizes.setAttribute("aria-label",this.t("Wielkość listy","List size"));
+        for(const [value,title] of [["small",this.t("Mały","Small")],["medium",this.t("Średni","Medium")],["large",this.t("Duży","Large")]]){
+          const active=this.prefs.size===value;
+          const button=this.button(title,()=>this.setPref("size",value),active?"active":"");
+          button.setAttribute("aria-pressed",String(active));sizes.append(button);
+        }
+        actions.append(sizes);
+      }
+      const finish=this.node("div",undefined,"action-group");
+      if(this.edit&&this._hass.user?.is_admin)finish.append(this.button("✎",()=>this.rename("title",{},this.data.title),"icon",this.t("Nazwa panelu","Panel name")));
+      finish.append(this.button(this.edit?this.t("Gotowe","Done"):this.t("Edytuj","Edit"),()=>{this.edit=!this.edit;this.render();},this.edit?"active":""));
+      actions.append(finish);bar.append(actions);
     }
     root.append(bar);
     const main=this.node("main");main.dataset.size=this.prefs.size;root.append(main);
@@ -135,12 +157,6 @@ class MyListsPanel extends HTMLElement {
       const v=prompt(this.t("Nazwa zakładki","Tab name"));
       if(v?.trim())this.act("add_tab",{name:v,pl:this.pl});
     },"icon",this.t("Dodaj zakładkę","Add tab")));
-    if(this.edit){
-      const prefs=this.node("div",undefined,"prefs");
-      prefs.append(this.selector(this.t("Wielkość listy","List size"),"size",[["small",this.t("Mała","Small")],["medium",this.t("Średnia","Medium")],["large",this.t("Duża","Large")]]),
-        this.selector(this.t("Język","Language"),"language",[["en","English"],["pl","Polski"]]));
-      main.append(prefs);
-    }
     const tab=tabs.find(t=>t.id===this.active);if(!tab)return;
     for(const buy of [true,false]){
       const section=this.node("section",undefined,buy?"buy":"general");

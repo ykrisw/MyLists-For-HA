@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.2.0
-Edit-only list size and language selectors. Small, medium, large (unchanged from 1.1.0); English/Polish interface. Preferences are stored per browser and HA user. Custom list names are preserved.
+Edit-only right-aligned header controls: language dropdown, three size buttons, and edit actions, separated by 20px. Small, medium, large (unchanged from 1.1.0); English/Polish interface. Preferences are stored per browser and HA user. Custom list names are preserved.
 
 ## 1.1.0
 Increase list item text, checkbox and minimum row height by 60% on all screens. Keep tabs and add fields unchanged. Polish add placeholder: Dodaj pozycję.
