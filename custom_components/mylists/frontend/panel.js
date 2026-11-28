@@ -1,4 +1,4 @@
-/* MyLists For HA 1.0.0 */
+/* MyLists For HA 1.1.0 */
 class MyListsPanel extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode:"open"});
@@ -70,15 +70,15 @@ class MyListsPanel extends HTMLElement {
     .heading,.item,.add{display:flex;align-items:center;gap:8px}
     h2{font-size:20px;font-weight:600;flex:1;margin:8px 0 12px;overflow-wrap:anywhere}
     .buy h2{color:var(--primary-color)}
-    .item{min-height:58px;border-top:1px solid var(--divider-color);padding:6px 0}
-    label{display:flex;align-items:center;gap:14px;flex:1;min-width:0;font-size:19px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}
-    input[type=checkbox]{width:26px;height:26px;accent-color:var(--primary-color);flex:none;margin:0}
+    .item{min-height:92.8px;border-top:1px solid var(--divider-color);padding:9.6px 0}
+    label{display:flex;align-items:center;gap:22.4px;flex:1;min-width:0;font-size:30.4px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}
+    input[type=checkbox]{width:41.6px;height:41.6px;accent-color:var(--primary-color);flex:none;margin:0}
     .icon{min-width:40px;padding:4px;font-size:19px}
     .danger{color:var(--error-color,#d32f2f)}
     .add{margin-top:12px}
     input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
     .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}
-    @media(max-width:600px){main{padding:8px 10px 24px}section{padding:10px 12px}label{font-size:20px}.item{min-height:62px}.icon{min-width:34px;padding:3px}.bar{padding:8px 10px}}
+    @media(max-width:600px){main{padding:8px 10px 24px}section{padding:10px 12px}label{font-size:32px}.item{min-height:99.2px}.icon{min-width:34px;padding:3px}.bar{padding:8px 10px}.item:has(>button){flex-wrap:wrap}.item:has(>button)>label{flex-basis:100%}}
     `;root.append(css);
     const bar=this.node("div",undefined,"bar");
     const menu=document.createElement("ha-menu-button");menu.hass=this._hass;menu.narrow=this.narrow;bar.append(menu);
@@ -127,7 +127,7 @@ class MyListsPanel extends HTMLElement {
         section.append(row);
       }
       const form=this.node("form",undefined,"add"), input=document.createElement("input");
-      input.type="text";input.maxLength=120;input.placeholder=this.t("Dodaj produkt","Add item");input.dataset.draft=tab.id+String(buy);input.value=drafts[input.dataset.draft]||"";
+      input.type="text";input.maxLength=120;input.placeholder=this.t("Dodaj pozycję","Add item");input.dataset.draft=tab.id+String(buy);input.value=drafts[input.dataset.draft]||"";
       const add=this.node("button","+","icon");add.type="submit";add.setAttribute("aria-label",input.placeholder);
       form.append(input,add);form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(v&&!this.busy){input.value="";this.act("add",{tab:tab.id,name:v,selected:buy});}};section.append(form);main.append(section);
     }

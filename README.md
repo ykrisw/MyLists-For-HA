@@ -1,4 +1,4 @@
-# MyLists For HA 1.0.0
+# MyLists For HA 1.1.0
 
 Local shared shopping lists for Home Assistant. First experimental version; not yet tested on a running HA instance.
 
@@ -20,4 +20,4 @@ Data is stored in HA's .storage/mylists.data. Do not edit it manually while HA r
 Remove integration from Devices & services, then remove custom_components/mylists and restart HA. Data is intentionally retained in .storage/mylists.data for recovery; after uninstall and backup, delete this file manually only if you explicitly want to erase all lists.
 
 ## Status
-1.0.0 initial test build. HAOS/Container runtime compatibility and mobile UI still require verification. No HACS distribution is claimed yet.
+1.1.0 UI update. HAOS/Container runtime compatibility and mobile UI still require verification. No HACS distribution is claimed yet.

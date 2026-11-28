@@ -1,4 +1,7 @@
 # Changelog
 
+## 1.1.0
+Increase list item text, checkbox and minimum row height by 60% on all screens. Keep tabs and add fields unchanged. Polish add placeholder: Dodaj pozycję.
+
 ## 1.0.0
 Initial test build: local storage, shared lists, up to ten tabs, ordered purchase queue, edit mode, responsive single-column interface.
