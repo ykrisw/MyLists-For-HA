@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MyLists For HA",
+        "description": "Utwórz lokalny panel współdzielonych list zakupów."
+      }
+    },
+    "abort": {
+      "already_configured": "MyLists jest już skonfigurowane."
+    }
+  }
+}

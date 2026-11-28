@@ -1,0 +1,137 @@
+/* MyLists For HA 1.0.0 */
+class MyListsPanel extends HTMLElement {
+  constructor() {
+    super(); this.attachShadow({mode:"open"});
+    this.edit=false; this.active=null; this.data=null; this.busy=false;
+  }
+  set hass(value) {
+    this._hass=value;
+    if (!this.started && this.isConnected) this.start();
+  }
+  connectedCallback(){if(this._hass&&!this.started)this.start();}
+  disconnectedCallback(){clearInterval(this.timer);this.started=false;}
+  async start(){this.started=true;await this.refresh();if(this.isConnected)this.timer=setInterval(()=>this.refresh(),2500);}
+  get pl(){return (this._hass?.language||navigator.language).startsWith("pl");}
+  t(pl,en){return this.pl?pl:en;}
+  async refresh(){
+    if(this.busy||!this._hass)return;
+    try {
+      const d=await this._hass.callWS({type:"mylists/get"});
+      if(!this.data||d.revision>this.data.revision){this.data=d;this.render();}
+    }catch(e){if(!this.data){this.error=e.message||String(e);this.render();}}
+  }
+  async act(op,args={}){
+    if(this.busy)return;
+    this.busy=true;
+    try{this.data=await this._hass.callWS({type:"mylists/mutate",op,args});}
+    catch(e){alert(e.message||String(e));}
+    finally{this.busy=false;this.render();}
+  }
+  node(tag,txt,cls){
+    const e=document.createElement(tag);
+    if(txt!==undefined)e.textContent=txt;
+    if(cls)e.className=cls;return e;
+  }
+  button(txt,fn,cls="",label=txt){
+    const e=this.node("button",txt,cls);e.type="button";e.title=label;
+    e.setAttribute("aria-label",label);e.onclick=fn;return e;
+  }
+  rename(op,args,old){
+    const v=prompt(this.t("Nowa nazwa","New name"),old);
+    if(v!==null&&v.trim()&&v.trim()!==old)this.act(op,{...args,name:v});
+  }
+  remove(op,args,label){
+    if(confirm(this.t("Usunąć trwale: ","Permanently delete: ")+label+"?"))this.act(op,args);
+  }
+  controls(parent,op,args,label,moveOp){
+    parent.append(this.button("✎",()=>this.rename(op,args,label),"icon",this.t("Zmień nazwę","Rename")));
+    if(moveOp)for(const dir of [-1,1])parent.append(this.button(dir<0?"↑":"↓",()=>this.act(moveOp,{...args,direction:dir}),"icon",this.t("Przesuń","Move")));
+  }
+  render(){
+    const root=this.shadowRoot;
+    const focused=root.activeElement;
+    const drafts={};
+    root.querySelectorAll("input[data-draft]").forEach(e=>drafts[e.dataset.draft]=e.value);
+    const focusKey=focused?.dataset?.draft;
+    root.replaceChildren();
+    const css=this.node("style");
+    css.textContent=`
+    :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
+    *{box-sizing:border-box} .bar{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;background:var(--app-header-background-color,var(--card-background-color));color:var(--app-header-text-color,var(--primary-text-color))}
+    ha-menu-button{flex:none} h1{font-size:21px;font-weight:500;margin:0;flex:1;overflow-wrap:anywhere}
+    main{max-width:840px;margin:0 auto;padding:12px 16px 32px}
+    button{font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:9px;min-height:44px;padding:7px 12px;cursor:pointer}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--primary-color)}
+    button.active{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:transparent}
+    .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;align-items:center}
+    .tabs button{white-space:nowrap;flex:none}
+    .tabwrap{display:flex;align-items:center;gap:4px;flex:none}
+    section{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;padding:12px 16px;margin:12px 0}
+    .heading,.item,.add{display:flex;align-items:center;gap:8px}
+    h2{font-size:20px;font-weight:600;flex:1;margin:8px 0 12px;overflow-wrap:anywhere}
+    .buy h2{color:var(--primary-color)}
+    .item{min-height:58px;border-top:1px solid var(--divider-color);padding:6px 0}
+    label{display:flex;align-items:center;gap:14px;flex:1;min-width:0;font-size:19px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}
+    input[type=checkbox]{width:26px;height:26px;accent-color:var(--primary-color);flex:none;margin:0}
+    .icon{min-width:40px;padding:4px;font-size:19px}
+    .danger{color:var(--error-color,#d32f2f)}
+    .add{margin-top:12px}
+    input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
+    .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}
+    @media(max-width:600px){main{padding:8px 10px 24px}section{padding:10px 12px}label{font-size:20px}.item{min-height:62px}.icon{min-width:34px;padding:3px}.bar{padding:8px 10px}}
+    `;root.append(css);
+    const bar=this.node("div",undefined,"bar");
+    const menu=document.createElement("ha-menu-button");menu.hass=this._hass;menu.narrow=this.narrow;bar.append(menu);
+    bar.append(this.node("h1",this.data?.title||"MyLists For HA"));
+    if(this.data){
+      if(this.edit&&this._hass.user?.is_admin)bar.append(this.button("✎",()=>this.rename("title",{},this.data.title),"icon",this.t("Nazwa panelu","Panel name")));
+      bar.append(this.button(this.edit?this.t("Gotowe","Done"):this.t("Edytuj","Edit"),()=>{this.edit=!this.edit;this.render();},this.edit?"active":""));
+    }
+    root.append(bar);
+    const main=this.node("main");root.append(main);
+    if(!this.data){main.append(this.node("p",this.error||this.t("Ładowanie…","Loading…")));return;}
+    const tabs=this.data.tabs;
+    if(!tabs.some(t=>t.id===this.active))this.active=tabs[0]?.id;
+    const nav=this.node("div",undefined,"tabs");main.append(nav);
+    for(const tab of tabs){
+      const wrap=this.node("div",undefined,"tabwrap");
+      wrap.append(this.button(tab.name,()=>{this.active=tab.id;this.render();},tab.id===this.active?"active":""));
+      if(this.edit){
+        this.controls(wrap,"rename_tab",{tab:tab.id},tab.name,"move_tab");
+        wrap.append(this.button("×",()=>this.remove("delete_tab",{tab:tab.id},tab.name),"icon danger",this.t("Usuń zakładkę","Delete tab")));
+      }
+      nav.append(wrap);
+    }
+    if((this.edit||!tabs.length)&&tabs.length<10)nav.append(this.button("+",()=>{
+      const v=prompt(this.t("Nazwa zakładki","Tab name"));
+      if(v?.trim())this.act("add_tab",{name:v,pl:this.pl});
+    },"icon",this.t("Dodaj zakładkę","Add tab")));
+    const tab=tabs.find(t=>t.id===this.active);if(!tab)return;
+    for(const buy of [true,false]){
+      const section=this.node("section",undefined,buy?"buy":"general");
+      const heading=this.node("div",undefined,"heading");
+      heading.append(this.node("h2",buy?tab.buy:tab.general));
+      if(this.edit)this.controls(heading,buy?"buy":"general",{tab:tab.id},buy?tab.buy:tab.general);
+      section.append(heading);
+      const list=buy?tab.queue.map(id=>tab.items.find(i=>i.id===id)).filter(Boolean):tab.items.filter(i=>!tab.queue.includes(i.id));
+      if(!list.length)section.append(this.node("div",this.t("Brak pozycji","No items"),"empty"));
+      for(const item of list){
+        const row=this.node("div",undefined,"item"), lab=this.node("label");
+        const cb=document.createElement("input");cb.type="checkbox";cb.checked=buy;
+        cb.onchange=()=>{const desired=cb.checked;cb.checked=buy;this.act("toggle",{tab:tab.id,item:item.id,selected:desired});};
+        lab.append(cb,this.node("span",item.name));row.append(lab);
+        if(this.edit){
+          this.controls(row,"rename",{tab:tab.id,item:item.id},item.name,"move");
+          row.append(this.button("×",()=>this.remove("delete",{tab:tab.id,item:item.id},item.name),"icon danger",this.t("Usuń produkt","Delete item")));
+        }
+        section.append(row);
+      }
+      const form=this.node("form",undefined,"add"), input=document.createElement("input");
+      input.type="text";input.maxLength=120;input.placeholder=this.t("Dodaj produkt","Add item");input.dataset.draft=tab.id+String(buy);input.value=drafts[input.dataset.draft]||"";
+      const add=this.node("button","+","icon");add.type="submit";add.setAttribute("aria-label",input.placeholder);
+      form.append(input,add);form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(v&&!this.busy){input.value="";this.act("add",{tab:tab.id,name:v,selected:buy});}};section.append(form);main.append(section);
+    }
+    if(focusKey)root.querySelectorAll("input[data-draft]").forEach(e=>{if(e.dataset.draft===focusKey)e.focus();});
+  }
+}
+if(!customElements.get("mylists-panel"))customElements.define("mylists-panel",MyListsPanel);

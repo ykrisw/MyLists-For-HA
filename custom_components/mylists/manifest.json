@@ -1,0 +1,19 @@
+{
+  "domain": "mylists",
+  "name": "MyLists For HA",
+  "version": "1.0.0",
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "panel_custom",
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/ykrisw/MyLists-For-HA",
+  "issue_tracker": "https://github.com/ykrisw/MyLists-For-HA/issues",
+  "codeowners": [
+    "@ykrisw"
+  ],
+  "iot_class": "local_push",
+  "integration_type": "service"
+}

@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MyLists For HA",
+        "description": "Create a local, shared shopping list panel."
+      }
+    },
+    "abort": {
+      "already_configured": "MyLists is already configured."
+    }
+  }
+}
