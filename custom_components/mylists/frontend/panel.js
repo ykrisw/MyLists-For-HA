@@ -1,8 +1,8 @@
-/* MyLists For HA 1.1.0 */
+/* MyLists For HA 1.2.0 */
 class MyListsPanel extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode:"open"});
-    this.edit=false; this.active=null; this.data=null; this.busy=false;
+    this.edit=false; this.active=null; this.data=null; this.busy=false; this.prefs={size:'large',language:null};
   }
   set hass(value) {
     this._hass=value;
@@ -10,8 +10,20 @@ class MyListsPanel extends HTMLElement {
   }
   connectedCallback(){if(this._hass&&!this.started)this.start();}
   disconnectedCallback(){clearInterval(this.timer);this.started=false;}
-  async start(){this.started=true;await this.refresh();if(this.isConnected)this.timer=setInterval(()=>this.refresh(),2500);}
-  get pl(){return (this._hass?.language||navigator.language).startsWith("pl");}
+  async start(){this.started=true;this.loadPrefs();await this.refresh();if(this.isConnected)this.timer=setInterval(()=>this.refresh(),2500);}
+  get pl(){return (this.prefs.language||this._hass?.language||navigator.language).startsWith("pl");}
+  loadPrefs(){
+    try{const p=JSON.parse(localStorage.getItem(this.prefKey)||"{}");this.prefs={size:["small","medium","large"].includes(p.size)?p.size:"large",language:["pl","en"].includes(p.language)?p.language:null};}catch(e){}
+  }
+  get prefKey(){return "mylists.preferences."+ (this._hass?.user?.id||"default");}
+  setPref(key,value){this.prefs[key]=value;try{localStorage.setItem(this.prefKey,JSON.stringify(this.prefs));}catch(e){}this.render();}
+  selector(label,key,choices){
+    const wrap=this.node("div",undefined,"pref");
+    const caption=this.node("label",label);const select=document.createElement("select");
+    for(const [value,title] of choices){const option=this.node("option",title);option.value=value;select.append(option);}
+    select.value=this.prefs[key]|| (this.pl?"pl":"en");
+    select.onchange=()=>this.setPref(key,select.value);caption.append(select);wrap.append(caption);return wrap;
+  }
   t(pl,en){return this.pl?pl:en;}
   async refresh(){
     if(this.busy||!this._hass)return;
@@ -79,6 +91,23 @@ class MyListsPanel extends HTMLElement {
     input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
     .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}
     @media(max-width:600px){main{padding:8px 10px 24px}section{padding:10px 12px}label{font-size:32px}.item{min-height:99.2px}.icon{min-width:34px;padding:3px}.bar{padding:8px 10px}.item:has(>button){flex-wrap:wrap}.item:has(>button)>label{flex-basis:100%}}
+    .prefs{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 12px}
+    .pref{flex:0 1 170px;min-width:125px}
+    .pref label{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:14px;cursor:default}
+    .pref select{width:100%;min-height:44px;padding:8px;border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);font:inherit}
+    main[data-size="small"] .item{min-height:50px;padding:5px 0}
+    main[data-size="small"] .item label{font-size:17px;gap:12px}
+    main[data-size="small"] .item input[type=checkbox]{width:23px;height:23px}
+    main[data-size="medium"] .item{min-height:71.4px;padding:7.3px 0}
+    main[data-size="medium"] .item label{font-size:23.7px;gap:17.2px}
+    main[data-size="medium"] .item input[type=checkbox]{width:32.3px;height:32.3px}
+    @media(max-width:600px){
+      main[data-size="small"] .item{min-height:54px}
+      main[data-size="small"] .item label{font-size:18px}
+      main[data-size="medium"] .item{min-height:76.6px}
+      main[data-size="medium"] .item label{font-size:25px}
+      .pref{flex:1;min-width:110px}
+    }
     `;root.append(css);
     const bar=this.node("div",undefined,"bar");
     const menu=document.createElement("ha-menu-button");menu.hass=this._hass;menu.narrow=this.narrow;bar.append(menu);
@@ -88,7 +117,7 @@ class MyListsPanel extends HTMLElement {
       bar.append(this.button(this.edit?this.t("Gotowe","Done"):this.t("Edytuj","Edit"),()=>{this.edit=!this.edit;this.render();},this.edit?"active":""));
     }
     root.append(bar);
-    const main=this.node("main");root.append(main);
+    const main=this.node("main");main.dataset.size=this.prefs.size;root.append(main);
     if(!this.data){main.append(this.node("p",this.error||this.t("Ładowanie…","Loading…")));return;}
     const tabs=this.data.tabs;
     if(!tabs.some(t=>t.id===this.active))this.active=tabs[0]?.id;
@@ -106,6 +135,12 @@ class MyListsPanel extends HTMLElement {
       const v=prompt(this.t("Nazwa zakładki","Tab name"));
       if(v?.trim())this.act("add_tab",{name:v,pl:this.pl});
     },"icon",this.t("Dodaj zakładkę","Add tab")));
+    if(this.edit){
+      const prefs=this.node("div",undefined,"prefs");
+      prefs.append(this.selector(this.t("Wielkość listy","List size"),"size",[["small",this.t("Mała","Small")],["medium",this.t("Średnia","Medium")],["large",this.t("Duża","Large")]]),
+        this.selector(this.t("Język","Language"),"language",[["en","English"],["pl","Polski"]]));
+      main.append(prefs);
+    }
     const tab=tabs.find(t=>t.id===this.active);if(!tab)return;
     for(const buy of [true,false]){
       const section=this.node("section",undefined,buy?"buy":"general");
