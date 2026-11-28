@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+Replace native browser prompts with an in-panel name dialog for panel, tabs, section headings and items, and new tab creation. Supports keyboard, touch, Polish and English; polling does not interrupt the dialog.
+
 ## 1.2.1
 Replace native browser confirmation with an in-panel confirmation dialog for deleting items and tabs, including in embedded HA clients. Prevent polling from interrupting confirmation. No storage or list layout changes.
 

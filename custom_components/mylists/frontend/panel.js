@@ -1,4 +1,4 @@
-/* MyLists For HA 1.2.1 */
+/* MyLists For HA 1.2.2 */
 class MyListsPanel extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode:"open"});
@@ -48,8 +48,43 @@ class MyListsPanel extends HTMLElement {
     e.setAttribute("aria-label",label);e.onclick=fn;return e;
   }
   rename(op,args,old){
-    const v=prompt(this.t("Nowa nazwa","New name"),old);
-    if(v!==null&&v.trim()&&v.trim()!==old)this.act(op,{...args,name:v});
+    if(!this.edit)return;
+    this.nameDialog(this.t("Nowa nazwa","New name"),old,v=>{
+      if(this.edit&&v!==old)this.act(op,{...args,name:v});
+    });
+  }
+  nameDialog(title,old,onSave){
+    if(this.busy||this.pendingDelete)return;
+    const root=this.shadowRoot, previous=root.activeElement;
+    const overlay=this.node("div",undefined,"delete-confirm");
+    const dialog=this.node("div",undefined,"delete-dialog name-dialog");
+    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+    dialog.setAttribute("aria-label",title);
+    const form=this.node("form");
+    form.append(this.node("p",title));
+    const input=document.createElement("input");
+    input.type="text";input.value=old;input.maxLength=120;input.required=true;
+    input.setAttribute("aria-label",title);
+    form.append(input);
+    const actions=this.node("div",undefined,"delete-actions");
+    const close=()=>{overlay.remove();this.pendingDelete=null;previous?.focus();};
+    const cancel=this.button(this.t("Anuluj","Cancel"),close);
+    const save=this.node("button",this.t("Zapisz","Save"),"active");save.type="submit";
+    save.disabled=!input.value.trim();
+    input.oninput=()=>{save.disabled=!input.value.trim();};
+    actions.append(cancel,save);form.append(actions);dialog.append(form);overlay.append(dialog);
+    form.onsubmit=e=>{e.preventDefault();e.stopPropagation();const v=input.value.trim();if(!v)return;close();onSave(v);};
+    overlay.onclick=e=>{if(e.target===overlay)close();};
+    overlay.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==="Escape"){e.preventDefault();close();}
+      if(e.key==="Tab"){
+        const controls=[input,cancel,save].filter(x=>!x.disabled);
+        const i=controls.indexOf(root.activeElement);
+        e.preventDefault();controls[(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();
+      }
+    };
+    this.pendingDelete=overlay;root.append(overlay);input.focus();input.select();
   }
   remove(op,args,label){
     if(!this.edit||this.busy)return;
@@ -105,6 +140,8 @@ class MyListsPanel extends HTMLElement {
     .delete-dialog{width:min(100%,420px);background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
     .delete-dialog p{font-size:18px;line-height:1.4;margin:0 0 20px;overflow-wrap:anywhere}
     .delete-actions{display:flex;justify-content:flex-end;gap:8px}
+    .name-dialog input[type=text]{width:100%;display:block;margin-bottom:16px}
+    .name-dialog button:disabled{opacity:.5;cursor:default}
     .add{margin-top:12px}
     input[type=text]{background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:8px;color:inherit;font:inherit;font-size:16px;min-height:46px;padding:10px;flex:1;min-width:0}
     .empty{color:var(--secondary-text-color);padding:8px 0;font-size:15px}
@@ -173,8 +210,7 @@ class MyListsPanel extends HTMLElement {
       nav.append(wrap);
     }
     if((this.edit||!tabs.length)&&tabs.length<10)nav.append(this.button("+",()=>{
-      const v=prompt(this.t("Nazwa zakładki","Tab name"));
-      if(v?.trim())this.act("add_tab",{name:v,pl:this.pl});
+      this.nameDialog(this.t("Nazwa zakładki","Tab name"),"",v=>this.act("add_tab",{name:v,pl:this.pl}));
     },"icon",this.t("Dodaj zakładkę","Add tab")));
     const tab=tabs.find(t=>t.id===this.active);if(!tab)return;
     for(const buy of [true,false]){

@@ -11,7 +11,7 @@ from homeassistant.helpers.storage import Store
 
 DOMAIN = "mylists"
 URL = "/mylists"
-MODULE = "/mylists_assets/panel.js?v=1.2.1"
+MODULE = "/mylists_assets/panel.js?v=1.2.2"
 
 def new_tab(name, pl=True):
     return {"id": uuid4().hex, "name": name, "buy": "Do kupienia" if pl else "To buy",
