@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.4
+Scale entire Small and Medium list rows (text, checkboxes, height and spacing). Small follows HA sidebar typography and row height; Medium is slightly smaller than 1.2.3. Large, tabs, input fields, edit controls and all other functionality unchanged.
+
 ## 1.2.3
 Match Small item text to the Home Assistant sidebar typography (--ha-font-size-m, 14px fallback). Reduce Medium item text to 21px desktop / 22px mobile. Large, checkbox sizes, row heights and all other UI/functionality unchanged.
 

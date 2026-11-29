@@ -1,7 +1,7 @@
 {
   "domain": "mylists",
   "name": "MyLists For HA",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "config_flow": true,
   "dependencies": [
     "frontend",

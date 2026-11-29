@@ -1,4 +1,4 @@
-/* MyLists For HA 1.2.3 */
+/* MyLists For HA 1.2.4 */
 class MyListsPanel extends HTMLElement {
   constructor() {
     super(); this.attachShadow({mode:"open"});
@@ -158,17 +158,17 @@ class MyListsPanel extends HTMLElement {
       .bar-actions .action-group{gap:6px}
       .bar-actions button,.language-select{padding:7px 9px}
     }
-    main[data-size="small"] .item{min-height:50px;padding:5px 0}
-    main[data-size="small"] .item label{font-size:var(--ha-font-size-m,14px);gap:12px}
-    main[data-size="small"] .item input[type=checkbox]{width:23px;height:23px}
-    main[data-size="medium"] .item{min-height:71.4px;padding:7.3px 0}
-    main[data-size="medium"] .item label{font-size:21px;gap:17.2px}
-    main[data-size="medium"] .item input[type=checkbox]{width:32.3px;height:32.3px}
+    main[data-size="small"] .item{min-height:var(--ha-space-10,40px);padding:4px 0}
+    main[data-size="small"] .item label{font-size:var(--ha-font-size-m,14px);gap:12px;font-weight:var(--ha-font-weight-medium,500)}
+    main[data-size="small"] .item input[type=checkbox]{width:20px;height:20px}
+    main[data-size="medium"] .item{min-height:62px;padding:6px 0}
+    main[data-size="medium"] .item label{font-size:19px;gap:15px}
+    main[data-size="medium"] .item input[type=checkbox]{width:28px;height:28px}
     @media(max-width:600px){
-      main[data-size="small"] .item{min-height:54px}
+      main[data-size="small"] .item{min-height:var(--ha-space-10,40px)}
       main[data-size="small"] .item label{font-size:var(--ha-font-size-m,14px)}
-      main[data-size="medium"] .item{min-height:76.6px}
-      main[data-size="medium"] .item label{font-size:22px}
+      main[data-size="medium"] .item{min-height:66px}
+      main[data-size="medium"] .item label{font-size:20px}
     }
     `;root.append(css);
     const bar=this.node("div",undefined,"bar");
