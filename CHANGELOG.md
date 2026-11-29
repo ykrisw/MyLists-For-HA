@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.3
+Match Small item text to the Home Assistant sidebar typography (--ha-font-size-m, 14px fallback). Reduce Medium item text to 21px desktop / 22px mobile. Large, checkbox sizes, row heights and all other UI/functionality unchanged.
+
 ## 1.2.2
 Replace native browser prompts with an in-panel name dialog for panel, tabs, section headings and items, and new tab creation. Supports keyboard, touch, Polish and English; polling does not interrupt the dialog.
 
